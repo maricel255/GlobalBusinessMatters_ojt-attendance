@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GBM ATMS Dashboard</title>
+
+  <style>
+    :root{
+      --bg0:#0b1020;
+      --bg1:#101b3a;
+      --card: rgba(255,255,255,0.92);
+      --card2: rgba(255,255,255,0.86);
+      --text:#0f172a;
+      --muted:#475569;
+      --line: rgba(15,23,42,0.12);
+      --brand0:#4f46e5; 
+      --brand1:#6366f1;
+      --ok:#16a34a;
+      --warn:#f59e0b;
+      --shadow: 0 10px 30px rgba(2,6,23,0.18);
+      --shadow2: 0 6px 18px rgba(2,6,23,0.14);
+      --radius: 18px;
+    }
+
+    *{ box-sizing: border-box; }
+    body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  color: var(--text);
+
+  background: linear-gradient(
+    180deg,
+    #4a0000 0%,
+    #8B0000 50%,
+    #a00000 100%
+  );
+}
+
+
+    .container{
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .app-header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin: 6px 4px 18px;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .app-title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .app-title h1{
+      margin:0;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: 0.2px;
+    }
+
+    .app-title p{
+      margin:0;
+      color: rgba(255,255,255,0.72);
+      font-size: 13px;
+      line-height: 1.35;
+      max-width: 66ch;
+    }
+
+    .status-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      white-space: nowrap;
+    }
+
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background: rgba(245,158,11,0.95);
+      box-shadow: 0 0 0 4px rgba(245,158,11,0.18);
+    }
+    .dot.ok{
+      background: rgba(22,163,74,0.95);
+      box-shadow: 0 0 0 4px rgba(22,163,74,0.18);
+    }
+
+    .status-pill .label{
+      font-size: 13px;
+      color: rgba(255,255,255,0.88);
+      font-weight: 650;
+      letter-spacing: 0.1px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 260px 1fr 260px;
+      gap: 18px;
+      min-height: 520px;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header{
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.62));
+    }
+    .card-header-row{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 12px;
+    }
+    .card-header-actions{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .btn.small{
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .card-header .kicker{
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+    }
+
+    .card-header .title{
+      margin:0;
+      font-size: 15px;
+      font-weight: 750;
+    }
+
+    .card-body{
+      padding: 16px 18px 18px;
+    }
+
+    /* LEFT PANEL */
+   
+    .profile-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 25%, rgba(99,102,241,0.35), transparent 55%),
+                  linear-gradient(135deg, rgba(79,70,229,0.20), rgba(99,102,241,0.10));
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-weight: 800;
+      border: 1px solid rgba(79,70,229,0.28);
+      color: #1e1b4b;
+      margin: 2px 0 14px;
+      overflow: hidden;
+    }
+    .profile-circle img{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 999px;
+      display: none;
+    }
+    .profile-actions{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* MAIN SECTION */
+    .main-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn {
+  padding: 12px 16px;
+  border-radius: 30px;
+  border: none;
+  background: linear-gradient(135deg, #8B0000, #A00000);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+.btn:hover {
+  background: linear-gradient(135deg, #a00000, #c00000);
+}
+
+    .btn:active{
+      transform: translateY(0px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    .btn.secondary{
+      background: linear-gradient(135deg, rgba(15,23,42,0.72), rgba(15,23,42,0.60));
+    }
+
+    .btn.ghost{
+      background: rgba(255,255,255,0.65);
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow2);
+    }
+
+    .btn:focus-visible,
+    .meal-btn:focus-visible{
+      outline: 3px solid rgba(99,102,241,0.55);
+      outline-offset: 2px;
+    }
+
+    .btn[disabled]{
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* TIME LOGS */
+    .time-logs {
+      flex: 1;
+      min-height: 320px;
+    }
+
+    /* Make time logs scrollable (so page doesn't grow endlessly) */
+    .time-logs .card-body{
+      max-height: 520px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .app-header {
+  color: #ffffff;
+}
+
+.status-pill {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.25);
+}
+
+
+    /* RIGHT PANEL */
+
+    .watch-circle {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .meal-btn {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.75);
+      cursor: pointer;
+      font-weight: 650;
+      box-shadow: var(--shadow2);
+    }
+
+    .meal-btn:hover {
+      background: rgba(255,255,255,0.92);
+    }
+
+    .muted{
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .field label{
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .divider{
+      height:1px;
+      background: var(--line);
+      margin: 12px 0;
+    }
+
+    .logs{
+      display:flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .log-right{
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .delete-btn{
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid rgba(15,23,42,0.18);
+      background: rgba(255,255,255,0.85);
+      cursor: pointer;
+      color: #7f1d1d;
+      box-shadow: var(--shadow2);
+    }
+    .delete-btn:hover{
+      background: rgba(255,255,255,0.98);
+    }
+    .delete-btn svg{
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .print-only{
+      display: none;
+    }
+    .print-header{
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.80);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .print-header-row{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+    }
+    .print-agent-photo{
+      height: 48px;
+      width: 48px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 1px solid rgba(15,23,42,0.18);
+      display:none;
+    }
+    .print-logo{
+      height: 64px;
+      width: auto;
+      object-fit: contain;
+    }
+    .print-title{
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .print-table{
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid rgba(15,23,42,0.18);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.9);
+    }
+    .print-table th,
+    .print-table td{
+      border-bottom: 1px solid rgba(15,23,42,0.12);
+      padding: 10px 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .print-table th{
+      background: rgba(15,23,42,0.06);
+      font-weight: 850;
+    }
+    .print-table tr:last-child td{
+      border-bottom: none;
+    }
+
+    @media print{
+      body{ padding: 0; background: #fff !important; color: #000; }
+      .app-header, .left-panel, .right-panel, .top-bar, .help, .no-print{ display:none !important; }
+      .dashboard{ grid-template-columns: 1fr !important; gap: 0; }
+      .card{ box-shadow: none !important; border: 1px solid #ddd !important; }
+      .time-logs{ min-height: auto; }
+      .log-item{ break-inside: avoid; page-break-inside: avoid; }
+      .print-only{ display:block !important; }
+      .logs, #emptyState{ display:none !important; }
+      .time-logs .card-body{ max-height: none !important; overflow: visible !important; }
+    }
+
+    .summary-grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .summary-item{
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.70);
+      padding: 10px 12px;
+      box-shadow: var(--shadow2);
+    }
+    .summary-item .label{
+      display:block;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 750;
+      margin-bottom: 6px;
+    }
+    .summary-item .value{
+      font-size: 14px;
+      font-weight: 850;
+      color: var(--text);
+    }
+
+    .log-item{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 12px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.66);
+    }
+
+    .log-item .left{
+      display:flex;
+      flex-direction:column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .log-time-input{
+      width: 100%;
+      max-width: 240px;
+      border-radius: 10px;
+      border: 1px solid rgba(15,23,42,0.18);
+      background: rgba(255,255,255,0.85);
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .log-time-input:focus-visible{
+      outline: 3px solid rgba(99,102,241,0.45);
+      outline-offset: 2px;
+    }
+
+    .log-item .action{
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 750;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.75);
+      white-space: nowrap;
+    }
+
+    .badge.ok{ border-color: rgba(22,163,74,0.30); color: #166534; background: rgba(22,163,74,0.10); }
+    .badge.warn{ border-color: rgba(245,158,11,0.35); color: #92400e; background: rgba(245,158,11,0.14); }
+
+    .clock{
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .clock-sub{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .help{
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-top: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .dashboard{ grid-template-columns: 1fr; }
+    }
+    .app-header img {
+  height: 105px;
+  width: auto;
+  object-fit: contain;
+}
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="app-header">
+     <!-- logo from Google Drive -->
+     <img src="logo.png" alt="Logo">
+    <div class="app-title">
+      <h1>GBM ATMS Dashboard</h1>
+      <p>Clock in/out quickly, see your latest activity, and track breaks. This page is optimized for desktop and mobile—buttons are large, and key status is always visible.</p>
+    </div>
+    <div class="status-pill" aria-live="polite">
+      <span id="statusDot" class="dot" aria-hidden="true"></span>
+      <span id="statusLabel" class="label">Status: Not clocked in</span>
+    </div>
+  </div>
+
+  <div class="dashboard">
+
+    <div class="left-panel card">
+      <div class="card-header">
+        <p class="kicker">Agent</p>
+        <p class="title">Profile</p>
+      </div>
+      <div class="card-body">
+        <div class="profile-circle" aria-label="Agent profile">
+          <span id="agentProfileText">AGENT<br>PROFILE</span>
+          <img id="agentPhoto" alt="Agent photo">
+        </div>
+        <div class="profile-actions">
+          <input id="agentPhotoInput" type="file" accept="image/*" hidden>
+          <button id="uploadPhotoBtn" class="btn ghost small" type="button">Upload photo</button>
+          <button id="removePhotoBtn" class="btn ghost small" type="button" disabled>Remove</button>
+        </div>
+        <div class="field">
+          <label for="agentName">Name</label>
+          <input id="agentName" class="log-time-input" type="text" placeholder="Enter name">
+        </div>
+        <div class="field">
+          <label for="agentPosition">Position</label>
+          <input id="agentPosition" class="log-time-input" type="text" placeholder="Enter position">
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <span class="muted">Today</span>
+          <span id="todayLabel" class="badge">—</span>
+        </div>
+        <p class="help">If the web app asks for permission, complete the authorization and refresh.</p>
+      </div>
+    </div>
+
+    <div class="main-section">
+
+      <div class="card no-print">
+        <div class="card-header">
+          <p class="kicker">Actions</p>
+          <p class="title">Time & Attendance</p>
+        </div>
+        <div class="card-body">
+          <div class="top-bar" role="group" aria-label="Time actions">
+            <button id="clockInBtn" class="btn" type="button">Clock In</button>
+            <button id="clockOutBtn" class="btn secondary" type="button">Clock Out</button>
+          </div>
+          <p class="help">If nothing happens when clicking, you still need to wire these buttons to your Apps Script functions in a small client-side script.</p>
+        </div>
+      </div>
+
+      <div class="time-logs card" aria-label="Time logs">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <p class="kicker">Activity</p>
+              <p class="title">Time logs</p>
+            </div>
+            <div class="card-header-actions no-print">
+              <button id="printBtn" class="btn ghost small" type="button">Print logs</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="print-only print-header" aria-label="Print header">
+            <div class="print-header-row">
+              <img src="logo.png" alt="Logo" class="print-logo">
+              <img id="printAgentPhoto" alt="Agent photo" class="print-agent-photo">
+              <div>
+                <div class="print-title">GBM ATMS Dashboard</div>
+                <div id="printGenerated" class="muted">Generated: —</div>
+                <div id="printAgent" class="muted">Agent: —</div>
+              </div>
+            </div>
+          </div>
+          <div class="summary-grid" aria-label="Work summary">
+            <div class="summary-item">
+              <span class="label">Required (hours)</span>
+              <input id="requiredHours" class="log-time-input" type="number" min="0" step="0.25" value="600" aria-label="Required time in hours (editable)">
+            </div>
+            <div class="summary-item">
+              <span class="label">Consumed</span>
+              <span id="consumedTotal" class="value">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">Remaining</span>
+              <span id="remainingTotal" class="value">—</span>
+            </div>
+          </div>
+          <div class="print-only" aria-label="Printable daily summary table">
+            <table class="print-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Clock In</th>
+                  <th>Break</th>
+                  <th>Back to Work</th>
+                  <th>Clock Out</th>
+                  <th>Total hours</th>
+                  <th>Remaining</th>
+                </tr>
+              </thead>
+              <tbody id="printTbody">
+                <tr><td colspan="7">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" id="emptyState">No logs yet. Click <strong>Clock In</strong> to start tracking.</p>
+          <div id="logs" class="logs" hidden></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="right-panel card">
+      <div class="card-header">
+        <p class="kicker">Now</p>
+        <p class="title">Current time</p>
+      </div>
+      <div class="card-body">
+        <div class="watch-circle" aria-label="Current time">
+          <div id="clock" class="clock">--:--</div>
+          <div id="clockSub" class="clock-sub">—</div>
+          <button id="mealBtn" class="meal-btn" type="button">Meal break</button>
+          <div id="mealTimer" class="clock-sub" aria-live="polite"></div>
+        </div>
+        <div class="divider"></div>
+        <p class="muted">Keep this tab open during your shift. The clock updates automatically.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // UI-only enhancements (safe even before Apps Script wiring).
+  (function () {
+    const els = {
+      clock: document.getElementById('clock'),
+      clockSub: document.getElementById('clockSub'),
+      mealTimer: document.getElementById('mealTimer'),
+      todayLabel: document.getElementById('todayLabel'),
+      statusDot: document.getElementById('statusDot'),
+      statusLabel: document.getElementById('statusLabel'),
+      clockInBtn: document.getElementById('clockInBtn'),
+      clockOutBtn: document.getElementById('clockOutBtn'),
+      printBtn: document.getElementById('printBtn'),
+      mealBtn: document.getElementById('mealBtn'),
+      requiredHours: document.getElementById('requiredHours'),
+      consumedTotal: document.getElementById('consumedTotal'),
+      remainingTotal: document.getElementById('remainingTotal'),
+      printTbody: document.getElementById('printTbody'),
+      printGenerated: document.getElementById('printGenerated'),
+      printAgent: document.getElementById('printAgent'),
+      printAgentPhoto: document.getElementById('printAgentPhoto'),
+      agentName: document.getElementById('agentName'),
+      agentPosition: document.getElementById('agentPosition'),
+      agentProfileText: document.getElementById('agentProfileText'),
+      agentPhoto: document.getElementById('agentPhoto'),
+      agentPhotoInput: document.getElementById('agentPhotoInput'),
+      uploadPhotoBtn: document.getElementById('uploadPhotoBtn'),
+      removePhotoBtn: document.getElementById('removePhotoBtn'),
+      logs: document.getElementById('logs'),
+      emptyState: document.getElementById('emptyState')
+    };
+
+    function fmtTime(d){
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function fmtDate(d){
+      return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: '2-digit' });
+    }
+
+    function fmtTimeOnly(d){
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function fmtDateKey(d){
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    }
+
+    function fmtDateOnly(d){
+      return d.toLocaleDateString([], { year:'numeric', month:'2-digit', day:'2-digit' });
+    }
+
+    function tick(){
+      const now = new Date();
+      els.clock.textContent = fmtTime(now);
+      els.clockSub.textContent = now.toLocaleString([], { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+      els.todayLabel.textContent = fmtDate(now);
+      // Live "consumed" count while clocked in (still recalculates from editable logs).
+      if (clockedIn) updateTotals();
+    }
+
+    let clockedIn = false;
+    let onMealBreak = false;
+    function setStatus(isIn){
+      clockedIn = !!isIn;
+      els.statusDot.classList.toggle('ok', clockedIn);
+      els.statusLabel.textContent = clockedIn ? 'Status: Clocked in' : 'Status: Not clocked in';
+      els.clockInBtn.disabled = clockedIn;
+      // While on meal break, clock out is disabled until "Back to work" is clicked.
+      els.clockOutBtn.disabled = !clockedIn || onMealBreak;
+    }
+
+    const events = [];
+
+    function toDatetimeLocalValue(d){
+      const pad = (n) => String(n).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const mm = pad(d.getMonth() + 1);
+      const dd = pad(d.getDate());
+      const hh = pad(d.getHours());
+      const mi = pad(d.getMinutes());
+      return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+    }
+
+    function fromDatetimeLocalValue(v){
+      // "YYYY-MM-DDTHH:MM" -> local Date
+      if (!v) return null;
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function fmtMinutes(mins){
+      const m = Math.max(0, Math.round(mins));
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return `${h}h ${String(r).padStart(2,'0')}m`;
+    }
+
+    function fmtHours(mins){
+      const m = Math.max(0, Math.round(mins));
+      return (m / 60).toFixed(2) + 'h';
+    }
+
+    function computeConsumedMinutes(){
+      const sorted = events
+        .filter(e => e && e.ts instanceof Date && !isNaN(e.ts.getTime()))
+        .slice()
+        .sort((a,b) => a.ts - b.ts);
+
+      let consumedMs = 0;
+      let workStart = null;
+      let breakStart = null;
+      let breakMsInSegment = 0;
+
+      function closeSegment(endTime){
+        if (!workStart) return;
+        const segmentEnd = endTime;
+        let segmentMs = segmentEnd - workStart;
+        let breakMs = breakMsInSegment;
+        // If break started but not ended before segmentEnd, subtract until segmentEnd.
+        if (breakStart) {
+          breakMs += Math.max(0, segmentEnd - breakStart);
+          breakStart = null;
+        }
+        segmentMs = Math.max(0, segmentMs - breakMs);
+        consumedMs += segmentMs;
+        workStart = null;
+        breakMsInSegment = 0;
+      }
+
+      for (const e of sorted){
+        const a = (e.action || '').toLowerCase();
+        if (a === 'clock in'){
+          // If a previous segment is open, close it at this time.
+          if (workStart) closeSegment(e.ts);
+          workStart = e.ts;
+          breakStart = null;
+          breakMsInSegment = 0;
+        } else if (a === 'clock out'){
+          closeSegment(e.ts);
+        } else if (a === 'meal break start'){
+          if (workStart && !breakStart) breakStart = e.ts;
+        } else if (a === 'back to work'){
+          if (workStart && breakStart){
+            breakMsInSegment += Math.max(0, e.ts - breakStart);
+            breakStart = null;
+          }
+        }
+      }
+
+      // If still clocked in without a clock out, count until now.
+      if (workStart){
+        closeSegment(new Date());
+      }
+
+      return Math.round(consumedMs / 60000);
+    }
+
+    function updateTotals(){
+      const requiredHours = Math.max(0, Number.parseFloat(els.requiredHours?.value ?? '600') || 0);
+      const requiredMinutes = Math.round(requiredHours * 60);
+      const consumed = computeConsumedMinutes();
+      const remaining = Math.max(0, requiredMinutes - consumed);
+      els.consumedTotal.textContent = fmtMinutes(consumed);
+      els.remainingTotal.textContent = fmtMinutes(remaining);
+    }
+
+    function computeDailySummary(requiredMinutes){
+      const sorted = events
+        .filter(e => e && e.ts instanceof Date && !isNaN(e.ts.getTime()))
+        .slice()
+        .sort((a,b) => a.ts - b.ts);
+
+      const byDay = new Map(); // dayKey -> { clockIn, breakStart, backToWork, clockOut, minutes }
+      const dayKeysInOrder = [];
+
+      function ensureDay(dayKey){
+        if (!byDay.has(dayKey)){
+          byDay.set(dayKey, { dayKey, clockIn: null, breakStart: null, backToWork: null, clockOut: null, minutes: 0 });
+          dayKeysInOrder.push(dayKey);
+        }
+        return byDay.get(dayKey);
+      }
+
+      let workStart = null;
+      let workDayKey = null;
+      let breakStart = null;
+      let breakMsInSegment = 0;
+
+      function closeSegment(endTime){
+        if (!workStart || !workDayKey) return;
+        const segmentEnd = endTime;
+        let segmentMs = segmentEnd - workStart;
+        let breakMs = breakMsInSegment;
+        if (breakStart) {
+          breakMs += Math.max(0, segmentEnd - breakStart);
+          breakStart = null;
+        }
+        segmentMs = Math.max(0, segmentMs - breakMs);
+        const day = ensureDay(workDayKey);
+        day.minutes += Math.round(segmentMs / 60000);
+        workStart = null;
+        workDayKey = null;
+        breakMsInSegment = 0;
+      }
+
+      for (const e of sorted){
+        const a = (e.action || '').toLowerCase();
+        if (a === 'clock in'){
+          if (workStart) closeSegment(e.ts);
+          workStart = e.ts;
+          workDayKey = fmtDateKey(e.ts);
+          breakStart = null;
+          breakMsInSegment = 0;
+          const day = ensureDay(workDayKey);
+          if (!day.clockIn || e.ts < day.clockIn) day.clockIn = e.ts;
+        } else if (a === 'meal break start'){
+          if (workStart && !breakStart) breakStart = e.ts;
+          if (workDayKey){
+            const day = ensureDay(workDayKey);
+            if (!day.breakStart) day.breakStart = e.ts;
+          }
+        } else if (a === 'back to work'){
+          if (workStart && breakStart){
+            breakMsInSegment += Math.max(0, e.ts - breakStart);
+            breakStart = null;
+          }
+          if (workDayKey){
+            const day = ensureDay(workDayKey);
+            if (!day.backToWork) day.backToWork = e.ts;
+          }
+        } else if (a === 'clock out'){
+          // Assign clock out to current open segment if present, else by its own day
+          const dayKey = workDayKey || fmtDateKey(e.ts);
+          const day = ensureDay(dayKey);
+          if (!day.clockOut || e.ts > day.clockOut) day.clockOut = e.ts;
+          closeSegment(e.ts);
+        }
+      }
+
+      if (workStart && workDayKey){
+        closeSegment(new Date());
+      }
+
+      const rows = dayKeysInOrder
+        .slice()
+        .sort()
+        .map(k => byDay.get(k));
+
+      // Remaining is cumulative remaining after each day
+      let cum = 0;
+      for (const r of rows){
+        cum += r.minutes;
+        r.remainingMinutes = Math.max(0, requiredMinutes - cum);
+      }
+
+      return rows;
+    }
+
+    function renderPrintTable(){
+      if (!els.printTbody) return;
+      const requiredHours = Math.max(0, Number.parseFloat(els.requiredHours?.value ?? '600') || 0);
+      const requiredMinutes = Math.round(requiredHours * 60);
+
+      const rows = computeDailySummary(requiredMinutes);
+      els.printGenerated.textContent = 'Generated: ' + new Date().toLocaleString();
+      const name = (els.agentName?.value || '').trim();
+      const position = (els.agentPosition?.value || '').trim();
+      const agentLine = [name || '—', position || '—'].join(' • ');
+      if (els.printAgent) els.printAgent.textContent = 'Agent: ' + agentLine;
+      const photo = (els.agentPhoto && els.agentPhoto.src && els.agentPhoto.src.startsWith('data:')) ? els.agentPhoto.src : '';
+      if (els.printAgentPhoto){
+        if (photo){
+          els.printAgentPhoto.src = photo;
+          els.printAgentPhoto.style.display = 'block';
+        }else{
+          els.printAgentPhoto.removeAttribute('src');
+          els.printAgentPhoto.style.display = 'none';
+        }
+      }
+
+      els.printTbody.innerHTML = '';
+      if (rows.length === 0){
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.textContent = 'No time logs.';
+        tr.appendChild(td);
+        els.printTbody.appendChild(tr);
+        return;
+      }
+
+      for (const r of rows){
+        const tr = document.createElement('tr');
+        const cells = [
+          r.dayKey,
+          r.clockIn ? fmtTimeOnly(r.clockIn) : '—',
+          r.breakStart ? fmtTimeOnly(r.breakStart) : '—',
+          r.backToWork ? fmtTimeOnly(r.backToWork) : '—',
+          r.clockOut ? fmtTimeOnly(r.clockOut) : '—',
+          fmtMinutes(r.minutes),
+          fmtMinutes(r.remainingMinutes ?? 0)
+        ];
+        for (let i = 0; i < cells.length; i++){
+          const td = document.createElement('td');
+          td.textContent = cells[i];
+          tr.appendChild(td);
+        }
+        els.printTbody.appendChild(tr);
+      }
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+    }
+
+    function openPrintWindow(){
+      const requiredHours = Math.max(0, Number.parseFloat(els.requiredHours?.value ?? '600') || 0);
+      const requiredMinutes = Math.round(requiredHours * 60);
+      const consumed = computeConsumedMinutes();
+      const remaining = Math.max(0, requiredMinutes - consumed);
+
+      const name = (els.agentName?.value || '').trim();
+      const position = (els.agentPosition?.value || '').trim();
+      const agentLine = [name || '—', position || '—'].join(' • ');
+      const photo = (els.agentPhoto && els.agentPhoto.src && els.agentPhoto.src.startsWith('data:')) ? els.agentPhoto.src : '';
+
+      const rows = computeDailySummary(requiredMinutes);
+      const rowHtml = rows.length
+        ? rows.map(r => `
+          <tr>
+            <td>${escapeHtml(r.dayKey)}</td>
+            <td>${escapeHtml(r.clockIn ? fmtTimeOnly(r.clockIn) : '—')}</td>
+            <td>${escapeHtml(r.breakStart ? fmtTimeOnly(r.breakStart) : '—')}</td>
+            <td>${escapeHtml(r.backToWork ? fmtTimeOnly(r.backToWork) : '—')}</td>
+            <td>${escapeHtml(r.clockOut ? fmtTimeOnly(r.clockOut) : '—')}</td>
+            <td>${escapeHtml(fmtMinutes(r.minutes))}</td>
+            <td>${escapeHtml(fmtMinutes(r.remainingMinutes ?? 0))}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7">No time logs.</td></tr>`;
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GBM ATMS Report</title>
+  <base href="${escapeHtml(location.href)}">
+  <style>
+    body{ font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 24px; color:#000; }
+    .header{ display:flex; align-items:center; gap:14px; margin-bottom: 14px; }
+    .logo{ height:64px; width:auto; object-fit:contain; }
+    .title{ font-size: 18px; font-weight: 900; margin:0; }
+    .meta{ font-size: 12px; color:#333; margin-top:4px; }
+    .summary{ display:flex; gap:12px; margin: 14px 0; flex-wrap:wrap; }
+    .pill{ border:1px solid #ddd; border-radius: 10px; padding:10px 12px; }
+    .pill .k{ font-size: 11px; color:#444; text-transform:uppercase; letter-spacing:.3px; font-weight:800; }
+    .pill .v{ font-size: 13px; font-weight:900; margin-top:6px; }
+    table{ width:100%; border-collapse: collapse; border:1px solid #ddd; }
+    th, td{ font-size:12px; padding:10px; border-bottom:1px solid #eee; text-align:left; white-space:nowrap; }
+    th{ background:#f6f6f6; font-weight:900; }
+    tr:last-child td{ border-bottom:none; }
+    @page{ margin: 12mm; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="logo.png" class="logo" alt="Logo">
+    ${photo ? `<img src="${escapeHtml(photo)}" class="logo" style="border-radius:999px;height:54px;width:54px;border:1px solid #ddd" alt="Agent photo">` : ``}
+    <div>
+      <div class="title">GBM ATMS Dashboard</div>
+      <div class="meta">Generated: ${escapeHtml(new Date().toLocaleString())}</div>
+      <div class="meta">Agent: ${escapeHtml(agentLine)}</div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="pill"><div class="k">Required</div><div class="v">${escapeHtml(String(requiredHours))}h</div></div>
+    <div class="pill"><div class="k">Consumed</div><div class="v">${escapeHtml(fmtMinutes(consumed))}</div></div>
+    <div class="pill"><div class="k">Remaining</div><div class="v">${escapeHtml(fmtMinutes(remaining))}</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Clock In</th>
+        <th>Break</th>
+        <th>Back to Work</th>
+        <th>Clock Out</th>
+        <th>Total hours</th>
+        <th>Remaining</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowHtml}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+      const w = window.open('', '_blank', 'noopener,noreferrer');
+      if (!w){
+        // Fallback if popup blocked
+        renderPrintTable();
+        window.print();
+        return;
+      }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => {
+        w.print();
+        w.close();
+      }, 300);
+    }
+
+    function buildLogItem(evt){
+      const wrap = document.createElement('div');
+      wrap.className = 'log-item';
+
+      const left = document.createElement('div');
+      left.className = 'left';
+
+      const a = document.createElement('div');
+      a.className = 'action';
+      a.textContent = evt.action;
+
+      const tWrap = document.createElement('div');
+      tWrap.className = 'muted';
+
+      const input = document.createElement('input');
+      input.className = 'log-time-input';
+      input.type = 'datetime-local';
+      input.value = toDatetimeLocalValue(evt.ts);
+      input.setAttribute('aria-label', `${evt.action} time (editable)`);
+      input.addEventListener('change', function(){
+        const next = fromDatetimeLocalValue(input.value);
+        if (!next) return;
+        evt.ts = next;
+        updateTotals();
+        renderLogs(); // re-sort if time changed
+      });
+
+      tWrap.appendChild(input);
+
+      left.appendChild(a);
+      left.appendChild(tWrap);
+
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + ((evt.action || '').toLowerCase().includes('break') ? 'warn' : 'ok');
+      badge.textContent = ((evt.action || '').toLowerCase().includes('break')) ? 'Break' : 'Work';
+
+      const right = document.createElement('div');
+      right.className = 'log-right';
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'delete-btn no-print';
+      del.title = 'Delete';
+      del.setAttribute('aria-label', `Delete log: ${evt.action}`);
+      del.innerHTML = `
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM7 9h2v9H7V9Zm-1 13h12a2 2 0 0 0 2-2V7H4v13a2 2 0 0 0 2 2Z"/>
+        </svg>
+      `.trim();
+      del.addEventListener('click', function(){
+        const ok = window.confirm('Delete this log entry?');
+        if (!ok) return;
+        const idx = events.findIndex(e => e && e.id === evt.id);
+        if (idx >= 0) events.splice(idx, 1);
+        renderLogs();
+        updateTotals();
+      });
+
+      right.appendChild(badge);
+      right.appendChild(del);
+
+      wrap.appendChild(left);
+      wrap.appendChild(right);
+
+      return wrap;
+    }
+
+    function renderLogs(){
+      els.logs.innerHTML = '';
+      const sorted = events
+        .filter(e => e && e.ts instanceof Date && !isNaN(e.ts.getTime()))
+        .slice()
+        .sort((a,b) => b.ts - a.ts);
+
+      if (sorted.length === 0){
+        els.logs.hidden = true;
+        els.emptyState.hidden = false;
+        return;
+      }
+
+      els.logs.hidden = false;
+      els.emptyState.hidden = true;
+
+      for (const evt of sorted){
+        els.logs.appendChild(buildLogItem(evt));
+      }
+    }
+
+    function addLog(action, whenDate){
+      const ts = whenDate instanceof Date ? whenDate : new Date(whenDate);
+      const id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now() + Math.random());
+      const evt = { id, action, ts };
+      events.push(evt);
+      renderLogs();
+      updateTotals();
+    }
+
+    // Placeholder click handlers: keep user feedback and enable easy wiring later.
+    els.clockInBtn.addEventListener('click', function(){
+      setStatus(true);
+      addLog('Clock In', new Date());
+      // TODO: wire to Apps Script, e.g. google.script.run.clockIn(...)
+    });
+    els.clockOutBtn.addEventListener('click', function(){
+      setStatus(false);
+      addLog('Clock Out', new Date());
+      // TODO: wire to Apps Script, e.g. google.script.run.clockOut(...)
+    });
+    // Meal break toggle with simple counter
+    let mealStartTime = null;
+    let mealIntervalId = null;
+
+    function updateMealTimer() {
+      if (!onMealBreak || !mealStartTime) return;
+      const now = new Date();
+      const diffMs = now - mealStartTime;
+      const totalSeconds = Math.floor(diffMs / 1000);
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const seconds = String(totalSeconds % 60).padStart(2, '0');
+      els.mealTimer.textContent = `Meal break: ${minutes}:${seconds}`;
+    }
+
+    function startMealBreak() {
+      onMealBreak = true;
+      mealStartTime = new Date();
+      els.mealBtn.textContent = 'Back to work';
+      setStatus(clockedIn);
+      addLog('Meal Break Start', mealStartTime);
+      // TODO: wire to Apps Script, e.g. google.script.run.mealBreakStart(...)
+      updateMealTimer();
+      mealIntervalId = setInterval(updateMealTimer, 1000);
+    }
+
+    function endMealBreak() {
+      onMealBreak = false;
+      const endTime = new Date();
+      els.mealBtn.textContent = 'Meal break';
+      if (mealIntervalId) {
+        clearInterval(mealIntervalId);
+        mealIntervalId = null;
+      }
+      els.mealTimer.textContent = '';
+      setStatus(clockedIn);
+      addLog('Back to Work', endTime);
+      // TODO: wire to Apps Script, e.g. google.script.run.mealBreakEnd(...)
+    }
+
+    els.mealBtn.addEventListener('click', function () {
+      if (!onMealBreak) {
+        startMealBreak();
+      } else {
+        endMealBreak();
+      }
+    });
+    els.printBtn.addEventListener('click', function(){
+      renderLogs();
+      updateTotals();
+      renderPrintTable();
+      openPrintWindow();
+    });
+
+    els.requiredHours.addEventListener('input', updateTotals);
+
+    // Persist agent info (name/position)
+    const STORAGE_KEYS = {
+      name: 'atms_agent_name',
+      position: 'atms_agent_position',
+      photo: 'atms_agent_photo'
+    };
+    function loadAgentInfo(){
+      try{
+        const n = localStorage.getItem(STORAGE_KEYS.name) || '';
+        const p = localStorage.getItem(STORAGE_KEYS.position) || '';
+        if (els.agentName) els.agentName.value = n;
+        if (els.agentPosition) els.agentPosition.value = p;
+        const photo = localStorage.getItem(STORAGE_KEYS.photo) || '';
+        if (photo && els.agentPhoto){
+          els.agentPhoto.src = photo;
+          els.agentPhoto.style.display = 'block';
+          if (els.agentProfileText) els.agentProfileText.style.display = 'none';
+          if (els.removePhotoBtn) els.removePhotoBtn.disabled = false;
+        }
+      }catch(_e){}
+      renderPrintTable();
+    }
+    function saveAgentInfo(){
+      try{
+        if (els.agentName) localStorage.setItem(STORAGE_KEYS.name, els.agentName.value || '');
+        if (els.agentPosition) localStorage.setItem(STORAGE_KEYS.position, els.agentPosition.value || '');
+      }catch(_e){}
+      renderPrintTable();
+    }
+    if (els.agentName) els.agentName.addEventListener('input', saveAgentInfo);
+    if (els.agentPosition) els.agentPosition.addEventListener('input', saveAgentInfo);
+
+    function setAgentPhotoDataUrl(dataUrl){
+      if (!els.agentPhoto) return;
+      if (dataUrl){
+        els.agentPhoto.src = dataUrl;
+        els.agentPhoto.style.display = 'block';
+        if (els.agentProfileText) els.agentProfileText.style.display = 'none';
+        if (els.removePhotoBtn) els.removePhotoBtn.disabled = false;
+      }else{
+        els.agentPhoto.removeAttribute('src');
+        els.agentPhoto.style.display = 'none';
+        if (els.agentProfileText) els.agentProfileText.style.display = 'block';
+        if (els.removePhotoBtn) els.removePhotoBtn.disabled = true;
+      }
+      try{
+        localStorage.setItem(STORAGE_KEYS.photo, dataUrl || '');
+      }catch(_e){}
+      renderPrintTable();
+    }
+
+    function downscaleImageToDataUrl(file, maxSize){
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const fr = new FileReader();
+        fr.onerror = () => reject(new Error('Failed to read file'));
+        fr.onload = () => {
+          img.onload = () => {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const scale = Math.min(1, maxSize / Math.max(w, h));
+            const cw = Math.max(1, Math.round(w * scale));
+            const ch = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas not supported'));
+            ctx.drawImage(img, 0, 0, cw, ch);
+            // JPEG keeps size smaller for localStorage
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = () => reject(new Error('Invalid image'));
+          img.src = String(fr.result);
+        };
+        fr.readAsDataURL(file);
+      });
+    }
+
+    if (els.uploadPhotoBtn && els.agentPhotoInput){
+      els.uploadPhotoBtn.addEventListener('click', () => els.agentPhotoInput.click());
+      els.agentPhotoInput.addEventListener('change', async () => {
+        const file = els.agentPhotoInput.files && els.agentPhotoInput.files[0];
+        if (!file) return;
+        try{
+          const dataUrl = await downscaleImageToDataUrl(file, 256);
+          setAgentPhotoDataUrl(dataUrl);
+        }catch(_e){
+          // If something goes wrong, just clear selection
+        }finally{
+          els.agentPhotoInput.value = '';
+        }
+      });
+    }
+
+    if (els.removePhotoBtn){
+      els.removePhotoBtn.addEventListener('click', () => setAgentPhotoDataUrl(''));
+    }
+
+    tick();
+    setStatus(false);
+    loadAgentInfo();
+    updateTotals();
+    setInterval(tick, 1000);
+  })();
+</script>
+
+</body>
+</html>
